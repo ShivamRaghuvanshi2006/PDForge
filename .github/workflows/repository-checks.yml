@@ -1,0 +1,43 @@
+name: Repository checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify tracked files and conflict markers
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+          files = [p for p in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0") if p]
+          if not files:
+              sys.exit("Repository has no tracked files.")
+          markers = ("<<<<<<< ", "=======", ">>>>>>> ")
+          found = []
+          for raw in files:
+              path = Path(raw.decode("utf-8", errors="replace"))
+              try:
+                  if not path.is_file() or path.stat().st_size > 2_000_000:
+                      continue
+                  lines = path.read_text(encoding="utf-8").splitlines()
+              except (UnicodeDecodeError, OSError):
+                  continue
+              found.extend(f"{path}:{i}: {line[:100]}" for i, line in enumerate(lines, 1) if line.startswith(markers))
+          if found:
+              print("\n".join(found))
+              sys.exit("Possible merge-conflict markers found.")
+          print(f"Checked {len(files)} tracked files; no conflict markers found.")
+          PY
