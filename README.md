@@ -40,14 +40,22 @@ The v3.0 interface includes Gemini-powered assistant and image-generation contro
 
 ## Security
 
-PDF filenames are rendered with safe DOM text nodes (`textContent`) to prevent DOM XSS from untrusted filenames. See [SECURITY.md](SECURITY.md) for details.
+PDF filenames are rendered with safe DOM text nodes (`textContent`) to prevent DOM XSS from untrusted filenames. PDF.js is loaded with `isEvalSupported: false` to reduce the impact of malicious PDFs. See [SECURITY.md](SECURITY.md) for details.
+
+## Checks
+
+```bash
+node tests/verify.mjs
+```
+
+The check parses both inline scripts, verifies the security invariants above, and runs in GitHub Actions on pushes and pull requests. It is a lightweight static check, not a full browser test.
 
 ## Repository notes
 
 - The two HTML files are versioned snapshots, not a source/build pipeline.
-- No automated test suite is included yet.
 - No backend or server-side account system is documented here.
 - Before treating the editor as production-ready, test export fidelity, large PDFs, browser compatibility, and error handling with real documents.
+- The undo/redo snapshots still capture editable text layer HTML; only paste plain content you trust, and prefer a local copy of the PDF.js library for offline or hardened use.
 
 ## Author
 

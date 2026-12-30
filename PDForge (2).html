@@ -703,7 +703,7 @@ async function loadPdf(e){
   const buf=await f.arrayBuffer();
   loadedPdfBytes=new Uint8Array(buf);
   try{
-    pdfDoc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;
+    pdfDoc=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
     curPage=1; annots=[]; undoStack=[]; redoStack=[];
     playUploadFx(async ()=>{
       document.getElementById('dropzone').classList.add('hidden');

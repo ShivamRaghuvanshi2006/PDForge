@@ -683,7 +683,7 @@ async function loadPdf(e){
   toast('Loading '+f.name+'...');
   const buf=await f.arrayBuffer();
   try{
-    pdfDoc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;
+    pdfDoc=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
     curPage=1; annots=[]; undoStack=[]; redoStack=[];
     document.getElementById('dropzone').classList.add('hidden');
     document.getElementById('cinner').style.display='inline-block';
