@@ -639,7 +639,7 @@ let activeBox=null,undoStack=[],redoStack=[];
 let sigCtx=null,sigDrawing=false,sigLX=0,sigLY=0,curSigTab='draw',sigColor='#fff';
 let swatchColor='#fff',annots=[],previewEl=null;
 let currentMode='annotate',selectedTB=null,textBlocks=[];
-let geminiApiKey=localStorage.getItem('pdforge_gkey')||'';
+let geminiApiKey=sessionStorage.getItem('pdforge_gkey')||'';
 let aiOpen=false,pendingStamp='';
 const BASE=1.5;
 let loadedPdfBytes=null;
@@ -711,7 +711,7 @@ async function loadPdf(e){
       document.getElementById('cinner2').style.display='inline-block';
       document.getElementById('dz2').style.display='none';
       document.getElementById('fileLabel').textContent=f.name;
-      document.getElementById('pr-docinfo').innerHTML='File: '+f.name+'<br>Pages: '+pdfDoc.numPages+'<br>Size: '+(f.size/1024).toFixed(1)+' KB';
+      {const di=document.getElementById('pr-docinfo');di.textContent='';di.append('File: '+f.name,document.createElement('br'),'Pages: '+pdfDoc.numPages,document.createElement('br'),'Size: '+(f.size/1024).toFixed(1)+' KB');}
       await renderPage();
       if(currentMode==='split') await renderSplit();
       toast('✓ Loaded — '+pdfDoc.numPages+' pages');
@@ -1198,7 +1198,7 @@ function buildPdfBlob(jd,w,h){
 // GEMINI AI + IMAGE GENERATION
 // ══════════════════════════════════════════
 function toggleAI(){aiOpen=!aiOpen;document.getElementById('aiPanel').classList.toggle('open',aiOpen);document.getElementById('aiToggle').classList.toggle('h',aiOpen);if(aiOpen)document.getElementById('aiInput').focus();}
-function saveApiKey(){const k=document.getElementById('geminiKey').value.trim();if(!k){toast('Enter a key');return;}geminiApiKey=k;localStorage.setItem('pdforge_gkey',k);toast('API key saved!');addAIMsg('ai','Ready! Ask me anything about your PDF or use the image generator above to create visuals.');}
+function saveApiKey(){const k=document.getElementById('geminiKey').value.trim();if(!k){toast('Enter a key');return;}geminiApiKey=k;sessionStorage.setItem('pdforge_gkey',k);toast('API key saved for this session!');addAIMsg('ai','Ready! Ask me anything about your PDF or use the image generator above to create visuals.');}
 function addAIMsg(role,text){const msgs=document.getElementById('aiMsgs');const d=document.createElement('div');d.className='ai-msg '+role;d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
 function aiAsk(p){document.getElementById('aiInput').value=p;sendAI();}
 
@@ -1213,8 +1213,8 @@ async function sendAI(){
   const thinking=addAIMsg('ai','');thinking.classList.add('typing');thinking.textContent='Thinking';
   const sys=ctx?'You are a PDF editing assistant. Context from current PDF page:\n\n'+ctx+'\n\nBe concise and practical.':'You are a helpful PDF editing assistant. Be concise.';
   try{
-    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+geminiApiKey,{
-      method:'POST',headers:{'Content-Type':'application/json'},
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',{
+      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':geminiApiKey},
       body:JSON.stringify({contents:[{role:'user',parts:[{text:sys+'\n\nUser: '+msg}]}],generationConfig:{maxOutputTokens:600,temperature:.7}})
     });
     const data=await res.json();
@@ -1236,8 +1236,8 @@ async function generateAIImage(){
 
   try{
     // Use Gemini Imagen via REST API
-    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key='+geminiApiKey,{
-      method:'POST',headers:{'Content-Type':'application/json'},
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict',{
+      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':geminiApiKey},
       body:JSON.stringify({
         instances:[{prompt:prompt}],
         parameters:{sampleCount:1,aspectRatio:'1:1',safetyFilterLevel:'block_few'}
@@ -1261,8 +1261,8 @@ async function generateAIImage(){
 async function generateImageFallback(prompt){
   // Fallback: use gemini-2.0-flash with image generation
   try{
-    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-preview-image-generation:generateContent?key='+geminiApiKey,{
-      method:'POST',headers:{'Content-Type':'application/json'},
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-preview-image-generation:generateContent',{
+      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':geminiApiKey},
       body:JSON.stringify({
         contents:[{role:'user',parts:[{text:'Generate an image: '+prompt}]}],
         generationConfig:{responseModalities:['IMAGE','TEXT'],temperature:1}

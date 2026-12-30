@@ -36,12 +36,16 @@ The page loads PDF.js from a CDN, so an internet connection may be needed for th
 
 ## Optional Gemini features
 
-The v3.0 interface includes Gemini-powered assistant and image-generation controls. These require a Gemini API key supplied at runtime. Never commit an API key, token, or other credential to this repository. Review the provider's current terms and usage limits before using an API key.
+The v3.0 interface includes Gemini-powered assistant and image-generation controls. These require a Gemini API key supplied at runtime. Keys are stored only in `sessionStorage` (cleared when the tab closes) and sent via the `x-goog-api-key` header rather than URL query parameters. Never commit an API key, token, or other credential to this repository. Review the provider's current terms and usage limits before using an API key.
+
+## Security
+
+PDF filenames are rendered with safe DOM text nodes (`textContent`) to prevent DOM XSS from untrusted filenames. See [SECURITY.md](SECURITY.md) for details.
 
 ## Repository notes
 
 - The two HTML files are versioned snapshots, not a source/build pipeline.
-- No automated test suite is included.
+- No automated test suite is included yet.
 - No backend or server-side account system is documented here.
 - Before treating the editor as production-ready, test export fidelity, large PDFs, browser compatibility, and error handling with real documents.
 
@@ -51,4 +55,4 @@ Shivam Raghuvanshi
 
 ## License
 
-No license file is currently present. Ask the repository owner before redistributing or reusing the code.
+MIT License. See [LICENSE](LICENSE) for details.
