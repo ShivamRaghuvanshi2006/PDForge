@@ -624,7 +624,7 @@ let undoStack=[],redoStack=[];
 let sigCtx=null,sigDrawing=false,sigLX=0,sigLY=0,curSigTab='draw',sigColor='#fff';
 let swatchColor='#fff',annots=[],previewEl=null;
 let currentMode='annotate',selectedTB=null,textBlocks=[];
-let geminiApiKey=localStorage.getItem('pdforge_gemini_key')||'';
+let geminiApiKey=sessionStorage.getItem('pdforge_gemini_key')||'';
 let aiPanelOpen=false;
 let pendingStamp='';
 const BASE=1.5;
@@ -683,14 +683,14 @@ async function loadPdf(e){
   toast('Loading '+f.name+'...');
   const buf=await f.arrayBuffer();
   try{
-    pdfDoc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;
+    pdfDoc=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
     curPage=1; annots=[]; undoStack=[]; redoStack=[];
     document.getElementById('dropzone').classList.add('hidden');
     document.getElementById('cinner').style.display='inline-block';
     document.getElementById('cinner2').style.display='inline-block';
     document.getElementById('dz2').style.display='none';
     document.getElementById('fileLabel').textContent=f.name;
-    document.getElementById('pr-docinfo').innerHTML='File: '+f.name+'<br>Pages: '+pdfDoc.numPages+'<br>Size: '+(f.size/1024).toFixed(1)+' KB';
+    {const di=document.getElementById('pr-docinfo');di.textContent='';di.append('File: '+f.name,document.createElement('br'),'Pages: '+pdfDoc.numPages,document.createElement('br'),'Size: '+(f.size/1024).toFixed(1)+' KB');}
     await renderPage();
     if(currentMode==='split') await renderSplit();
     toast('Loaded — '+pdfDoc.numPages+' pages');
@@ -1307,7 +1307,7 @@ function saveApiKey(){
   const key=document.getElementById('geminiKey').value.trim();
   if(!key){toast('Enter a Gemini API key');return;}
   geminiApiKey=key;
-  localStorage.setItem('pdforge_gemini_key',key);
+  sessionStorage.setItem('pdforge_gemini_key',key);
   toast('API key saved!');
   addAIMsg('ai','API key saved! I\'m ready to help with your PDF. What would you like to do?');
 }
@@ -1356,9 +1356,9 @@ async function sendAI(){
     : 'You are a helpful PDF editing assistant for PDForge. Help the user with PDF editing tasks, writing, formatting, and document questions. Be concise and practical.';
 
   try{
-    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+geminiApiKey,{
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json','x-goog-api-key':geminiApiKey},
       body:JSON.stringify({
         contents:[{role:'user',parts:[{text:systemPrompt+'\n\nUser: '+userMsg}]}],
         generationConfig:{maxOutputTokens:600,temperature:.7}
